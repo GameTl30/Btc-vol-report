@@ -18,6 +18,14 @@ pip install websockets
 nohup python -m btcvol.liq &        # เขียนลง data/liquidations.jsonl
 ```
 
+ให้รันอัตโนมัติตอน login บน Windows (ทำครั้งเดียว, เปิด PowerShell ในโฟลเดอร์ repo):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
+```
+
+เช็กว่าทำงาน: ไฟล์ `data\liquidations.jsonl` ต้องมีบรรทัดเพิ่มขึ้นเรื่อยๆ / ลบออก: `Unregister-ScheduledTask -TaskName "BTC Liquidation Collector" -Confirm:$false`
+
 รายงานจะรวมยอด 24 ชม. ล่าสุด ถ้าเก็บยังไม่ครบ 24 ชม. (หรือเพิ่ง reconnect) จะบอกว่าเก็บได้กี่ ชม.
 
 > หมายเหตุ: Bybit บล็อก IP บางประเทศ (เช่น US) ถ้าเจอ error ให้ใช้ `--source deribit`
