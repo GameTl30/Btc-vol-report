@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from . import analytics as A
+from .liq import summarize
 
 BKK, NY = ZoneInfo("Asia/Bangkok"), ZoneInfo("America/New_York")
 TH_DAY = ["จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์", "อาทิตย์"]
 TH_MON = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split()
-PAID = "N/A (ต้องใช้ API เสียเงิน เช่น Coinglass)"
 
 
 def bkk(ms):
@@ -43,6 +43,7 @@ def compute(d, qty=1.0):
     m["sd_day_pct"] = m["rv7"] / math.sqrt(365) * 100
     vol_now, vol_prev = sum(c["volume_usd"] for c in last24), sum(c["volume_usd"] for c in prev24)
     m["vol_chg"] = (vol_now / vol_prev - 1) * 100
+    m["liq"] = summarize(now)
     m["funding"] = sum(d["funding"]) / len(d["funding"]) if d["funding"] else None
 
     # --- RV vs DVOL (yearly)
@@ -141,7 +142,15 @@ def render(m):
     f = m["funding"]
     flab = "N/A" if f is None else (f"{f * 100:+.4f}%/8h " +
                                     ("แบน" if abs(f) <= 0.0001 else "บวกแรง" if f > 0 else "ติดลบ"))
-    L += [f"• Liquidation 24 ชม. {PAID}, Funding {flab}, Volume spot {m['vol_chg']:+.0f}% (24 ชม. vs 24 ชม.ก่อนหน้า)", ""]
+    q = m["liq"]
+    if q is None:
+        liq = "N/A (ต้องรัน python -m btcvol.liq เก็บไว้ หรือใช้ Coinglass ซึ่งเสียเงิน)"
+    else:
+        part = "" if q["hours"] >= 24 else f" (เก็บได้แค่ {q['hours']:.1f} ชม.)"
+        tot = q["long_usd"] + q["short_usd"]
+        liq = (f"${tot / 1e6:.1f}M เฉพาะ Bybit{part} [Long ${q['long_usd'] / 1e6:.1f}M / "
+               f"Short ${q['short_usd'] / 1e6:.1f}M]")
+    L += [f"• Liquidation 24 ชม. {liq}, Funding {flab}, Volume spot {m['vol_chg']:+.0f}% (24 ชม. vs 24 ชม.ก่อนหน้า)", ""]
 
     L.append("📌 RV vs DVOL")
     sp = m["spread"]

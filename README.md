@@ -10,6 +10,16 @@ FRED_API_KEY=xxx python -m btcvol   # เพิ่มวันประกาศ
 python -m unittest                  # tests
 ```
 
+### Liquidation (Bybit)
+Bybit ไม่มี REST ย้อนหลังของ liquidation มีแค่ websocket ที่ส่ง event สด ต้องเก็บเอง:
+
+```bash
+pip install websockets
+nohup python -m btcvol.liq &        # เขียนลง data/liquidations.jsonl
+```
+
+รายงานจะรวมยอด 24 ชม. ล่าสุด ถ้าเก็บยังไม่ครบ 24 ชม. (หรือเพิ่ง reconnect) จะบอกว่าเก็บได้กี่ ชม.
+
 > หมายเหตุ: Bybit บล็อก IP บางประเทศ (เช่น US) ถ้าเจอ error ให้ใช้ `--source deribit`
 
 ## แหล่งข้อมูล
@@ -21,7 +31,8 @@ python -m unittest                  # tests
 | Funding | Bybit `/v5/market/funding/history` (BTCUSDT perp) | ฟรี |
 | DVOL (ปัจจุบัน + ย้อนหลัง 1 ปี) | Deribit `get_volatility_index_data` (Bybit ไม่มี DVOL) | ฟรี |
 | วันประกาศตัวเลขเศรษฐกิจ | FRED `release/dates` (เวลา 08:30 ET) | ฟรี (ต้องสมัคร key) |
-| **Liquidation 24 ชม.** | Coinglass API | **เสียเงิน** (หรือเก็บเองจาก Bybit websocket `allLiquidation` แบบรันตลอดเวลา) |
+| Liquidation 24 ชม. (เฉพาะ Bybit) | Bybit websocket `allLiquidation.BTCUSDT` — ต้องรัน collector ค้างไว้ ≥ 24 ชม. | ฟรี |
+| Liquidation รวมทุกกระดาน | Coinglass API | **เสียเงิน** |
 | ปฏิทิน FOMC / วันหยุดตลาดเมกา | ยังไม่ได้ดึง (ใช้แค่ข้ามเสาร์-อาทิตย์) | – |
 
 ## วิธีคำนวณ
